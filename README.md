@@ -158,7 +158,7 @@ particula-pared, friccion, disipacion y dinamica rotacional real.
       la tolva) queda como trabajo futuro si se necesita superar ese
       limite -- ver la nota equivalente en Fase 8/9 para el pipeline de
       piedras, que tiene el mismo limite mucho antes (antes de N=150).
-- [ ] Fase 11 - Git y GitHub
+- [x] Fase 11 - Git y GitHub
 
 ## Entorno tecnico
 
