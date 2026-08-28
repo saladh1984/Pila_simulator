@@ -41,6 +41,15 @@ def parse_args():
                          help='Ruta del MP4 de salida (default: output/video/pila_simulacion.mp4)')
     parser.add_argument('--label', default='N=150',
                          help='Texto descriptivo para el titulo del video (default: "N=150")')
+    parser.add_argument('--history-csv', default=None,
+                         help='CSV de historial (columna "stage") con el MISMO orden y cantidad '
+                              'de filas que los frames VTK -- si se entrega, se COMPRIME toda '
+                              'etapa que no sea la ULTIMA (ej. "asentamiento"), dejando 1 de cada '
+                              '--settle-stride frames, y se deja COMPLETA la ultima etapa (ej. '
+                              '"descarga", la accion real). Sin esto, se usan todos los frames tal cual.')
+    parser.add_argument('--settle-stride', type=int, default=8,
+                         help='Cada cuantos frames de las etapas tempranas se conserva uno, si se '
+                              'entrega --history-csv (default: 8)')
     return parser.parse_args()
 
 
@@ -99,6 +108,24 @@ def main():
 
     print(f"Encontrados {len(files)} frames VTK. Parseando...")
     frames = [parse_vtk_legacy(f) for f in files]
+
+    if args.history_csv:
+        import csv as csv_module
+        with open(args.history_csv) as f:
+            stages = [row['stage'] for row in csv_module.DictReader(f)]
+        if len(stages) != len(frames):
+            print(f"AVISO: {args.history_csv} tiene {len(stages)} filas pero hay {len(frames)} "
+                  f"frames VTK -- no coinciden 1 a 1, se ignora --history-csv y se usan todos los frames.")
+        else:
+            last_stage = stages[-1]
+            keep_idx = [
+                i for i, st in enumerate(stages)
+                if st == last_stage or i % args.settle_stride == 0
+            ]
+            n_before = len(frames)
+            frames = [frames[i] for i in keep_idx]
+            print(f"--history-csv: comprimidas las etapas previas a '{last_stage}' "
+                  f"(1 de cada {args.settle_stride} frames) -- {n_before} -> {len(frames)} frames.")
 
     all_points = np.vstack([fr['points'] for fr in frames])
     pad = 0.05
