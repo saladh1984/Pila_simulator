@@ -1,0 +1,24 @@
+# Entornos / cache Python
+__pycache__/
+*.pyc
+.venv/
+
+# YADE puede dejar logs y checkpoints
+*.log
+*.yade.bak
+
+# Salidas pesadas de simulacion: NO se suben a GitHub (pueden pesar GB)
+output/vtk/*.vtu
+output/vtk/*.pvd
+output/vtk/*
+output/logs/*.log
+!output/vtk/.gitkeep
+!output/data/.gitkeep
+!output/logs/.gitkeep
+
+# Archivos temporales de OneDrive / Office
+~$*
+.~lock*
+
+# VS Code (dejamos settings de workspace fuera del control de versiones por defecto)
+.vscode/

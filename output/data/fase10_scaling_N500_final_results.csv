@@ -1,0 +1,15 @@
+metric,value
+N,500
+num_particles_total,500
+num_particles_valid,441
+num_particles_anomalous,59
+num_particles_in_pile,441
+num_particles_stuck_in_bucket,0
+wall_clock_seconds,87.46169209480286
+pile_max_height_m,0.06465087200308825
+pile_width_x_m,1.0676312572551871
+pile_length_y_m,1.1826818737946196
+pile_equivalent_radius_m,0.6339714115092536
+pile_total_mass_kg,21.81733214027613
+pile_angle_of_repose_deg,3.271382746325652
+pile_mean_coordination_number,2.204081632653061
