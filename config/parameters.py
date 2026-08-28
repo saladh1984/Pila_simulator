@@ -65,9 +65,15 @@ TIMESTEP_UPDATE_INTERVAL = 1   # recalcular el timestep en CADA paso (antes 10, 
 # ---------------------------------------------------------------------------
 # Geometria Fase 1: piso + 1 esfera de prueba
 # ---------------------------------------------------------------------------
-FLOOR_SIZE = 1.5         # m, lado de la losa cuadrada que actua como piso. Reducido de 3.0
-                          # a 1.5 junto con BUCKET_BASE_ELEVATION (Fase 5): con una caida mas
-                          # suave ya no se necesita tanto margen para dispersion lateral.
+FLOOR_SIZE = 8.0         # m, lado de la losa cuadrada que actua como piso. Historial:
+                          # 3.0 -> 1.5 (Fase 5, caida mas suave, menos margen necesario) -> 8.0
+                          # (junto con BUCKET_BASE_ELEVATION=10.0, a pedido explicito): con
+                          # ~14 m/s de impacto teorico se espera un desparrame igual o mayor al
+                          # que ya se observo a 1.20m/~4.85 m/s (que uso FLOOR_SIZE=3.0 y aun asi
+                          # cubria "casi toda la superficie"). 8.0m es una PRIMERA ESTIMACION
+                          # conservadora, no un numero validado -- ajustar segun el footprint real
+                          # de la corrida de prueba (pile_width_x_m / pile_length_y_m en
+                          # output/data/final_results.csv; si se acercan al borde de 8.0m, subir).
                           # IMPORTANTE: el piso es una caja FINITA (no un plano infinito):
                           # una particula que cae fuera de su huella en X,Y no genera contacto
                           # y sigue cayendo en caida libre. Debe ser bastante mas grande que el
@@ -134,21 +140,23 @@ BUCKET_WIDTH = 0.60            # m, dimension interior en X
 BUCKET_LENGTH = 0.60           # m, dimension interior en Y
 BUCKET_HEIGHT = 1.00           # m, altura de las paredes
 BUCKET_WALL_THICKNESS = 0.02   # m, espesor de paredes/repisas/compuerta
-BUCKET_BASE_ELEVATION = 0.70   # m, altura del FONDO del recipiente sobre el piso principal.
-                                 # BAJADO de 1.20 a 0.35 (Fase 5): a 1.20m las particulas llegaban
-                                 # al piso con ~4-5 m/s y se dispersaban por casi toda la superficie
-                                 # (un "desparrame", no una pila conica). A 0.35m (7x el diametro
-                                 # maximo de particula) el impacto era mucho mas suave y el material
-                                 # se acumulaba cerca de la vertical de la abertura, formando una pila
-                                 # real. SUBIDO a 0.70m (el doble de 0.35, a pedido explicito) para
-                                 # una caida algo mas pronunciada. Referencia de velocidad de
-                                 # impacto en caida libre SIN fricción/colisiones (cota superior teorica,
-                                 # v=sqrt(2*g*h)): a 0.35m ~2.62 m/s, a 0.70m ~3.71 m/s -- sigue
-                                 # bastante lejos de los ~4-5 m/s que causaban desparrame a 1.20m,
-                                 # pero es una caida mas violenta que la validada en Fase 5-7: hay que
-                                 # re-validar (posible tunneling renovado o mayor dispersion lateral,
-                                 # revisar avisos [Fase6-descarga] y si el footprint sigue entrando en
-                                 # FLOOR_SIZE).
+BUCKET_BASE_ELEVATION = 10.0   # m, altura del FONDO del recipiente sobre el piso principal.
+                                 # HISTORIAL: 1.20 -> 0.35 (Fase 5, evitar desparrame) -> 0.70
+                                 # (a pedido explicito) -> 10.0 (a pedido explicito, simular una
+                                 # caida larga tipo pique/punto de descarga alto).
+                                 # Velocidad de impacto teorica en caida libre SIN friccion/colisiones
+                                 # (cota superior, v=sqrt(2*g*h)): a 0.70m ~3.71 m/s: a 10.0m ~14.0 m/s
+                                 # (~4x mas rapido, ~14x mas energia cinetica). REFERENCIA IMPORTANTE:
+                                 # a solo 1.20m (~4.85 m/s) el material NO formaba pila conica, se
+                                 # desparramaba por casi toda la losa del piso (por eso se bajo a
+                                 # 0.35m). A 14 m/s es esperable un desparrame igual o mayor -- si el
+                                 # objetivo de este experimento es justamente una caida larga (no una
+                                 # pila conica compacta), es un resultado esperado, no un error. Se
+                                 # subio FLOOR_SIZE junto con este cambio como primera estimacion
+                                 # (ver FLOOR_SIZE mas abajo) -- SIN VALIDAR AUN: falta correr y
+                                 # confirmar que el footprint real entra en el piso y que no hay
+                                 # tunneling numerico nuevo con el impacto mas rapido (revisar avisos
+                                 # [Fase9-descarga] / anomalias 'fuera de dominio' en la corrida).
 OUTLET_WIDTH = 0.45   # m, ancho de la abertura central inferior (en X). Debe ser < BUCKET_WIDTH;
                         # el resto del fondo queda fijo permanentemente como "repisa".
                         # SUBIDO de 0.20 (4x D_MAX) a 0.35 (7x D_MAX) en la Fase 4: con 4x se
