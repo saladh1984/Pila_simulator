@@ -2,7 +2,11 @@
 simulation/investigacion_caida_10m.py
 =========================================
 SCRIPT DE INVESTIGACION (a pedido explicito) -- NO reemplaza ni modifica
-phase9_pile_analysis.py.
+phase9_pile_analysis.py. NOTA: el nombre del archivo quedo de la primera
+version de este experimento (10m); la altura REAL usada es la que este
+en config/parameters.py (P.BUCKET_BASE_ELEVATION) en el momento de
+correrlo -- ver el print de la Etapa 1 para el valor exacto de cada
+corrida. Bajado a 5m tras la primera prueba a 10m (ver mas abajo).
 
 Motivo: se pidio que la caida entre "etapa 2" (se abre la compuerta) y
 "etapa 3" (la particula llega al piso) sea de 10 metros. Esto se
@@ -104,14 +108,14 @@ print(f"[Inv-caida10m] Asentamiento inicial completo: {n_before}/{len(sphere_bod
 # ---------------------------------------------------------------------------
 # ETAPA 3: Apertura del recipiente ("etapa 2" del pedido: se abre la compuerta)
 # ---------------------------------------------------------------------------
-print("[Inv-caida10m] Etapa 3/4 -- abriendo la compuerta (inicio de la caida de 10m)...")
+print(f"[Inv-caida10m] Etapa 3/4 -- abriendo la compuerta (inicio de la caida de {P.BUCKET_BASE_ELEVATION}m)...")
 discharge.open_gate(bucket_ids)
 print("[Inv-caida10m] Compuerta eliminada.")
 
 # ---------------------------------------------------------------------------
 # ETAPA 4: Descarga y formacion de la pila ("etapa 3" del pedido: llegada al piso)
 # ---------------------------------------------------------------------------
-print("[Inv-caida10m] Etapa 4/4 -- descarga (caida de 10m) y formacion de la pila...")
+print(f"[Inv-caida10m] Etapa 4/4 -- descarga (caida de {P.BUCKET_BASE_ELEVATION}m) y formacion de la pila...")
 
 
 def count_progress(step):
@@ -156,7 +160,7 @@ print(f"\n[Inv-caida10m] Esferas totales: {len(sphere_ids)} | validas: {len(vali
       f"aun en el recipiente: {stuck_in_bucket}")
 
 metrics = pile_analysis.compute_pile_metrics(pile_bodies, floor_z=0.0)
-pile_analysis.print_pile_report(metrics, title="INVESTIGACION -- CAIDA DE 10m (ESFERAS PURAS)")
+pile_analysis.print_pile_report(metrics, title=f"INVESTIGACION -- CAIDA DE {P.BUCKET_BASE_ELEVATION}m (ESFERAS PURAS)")
 
 results_rows = [
     ('num_particles_total', len(sphere_ids)),
@@ -180,12 +184,12 @@ if metrics is not None:
     ])
     center_xy = (metrics['center_of_mass'][0], metrics['center_of_mass'][1])
     repose_result = repose_angle.estimate_angle_of_repose(pile_bodies, center_xy=center_xy, floor_z=0.0)
-    repose_angle.print_repose_report(repose_result, title="INVESTIGACION -- ANGULO DE REPOSO (CAIDA DE 10m)")
+    repose_angle.print_repose_report(repose_result, title=f"INVESTIGACION -- ANGULO DE REPOSO (CAIDA DE {P.BUCKET_BASE_ELEVATION}m)")
     if repose_result is not None:
         results_rows.append(('pile_angle_of_repose_deg', repose_result['angle_of_repose_deg']))
 
     coordination_result = pile_analysis.compute_coordination_number(set(b.id for b in pile_bodies))
-    pile_analysis.print_coordination_report(coordination_result, title="INVESTIGACION -- NUMERO DE COORDINACION (CAIDA DE 10m)")
+    pile_analysis.print_coordination_report(coordination_result, title=f"INVESTIGACION -- NUMERO DE COORDINACION (CAIDA DE {P.BUCKET_BASE_ELEVATION}m)")
     results_rows.append(('pile_mean_coordination_number', coordination_result['mean_coordination_number']))
 
 with open(results_csv_path, 'w', newline='') as f:
