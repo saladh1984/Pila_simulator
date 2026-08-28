@@ -192,16 +192,52 @@ confirma exito o advertencia.
 Pila_simulator/
 ├── README.md
 ├── .gitignore
+├── streamlit_app.py          # dashboard interactivo (ver seccion mas abajo)
 ├── config/
 │   └── parameters.py       # todos los parametros ajustables del proyecto
 ├── simulation/              # scripts de escena y motores DEM (crece por fase)
 ├── analysis/                 # analisis de resultados (pila, angulo de reposo, etc.)
+│   └── render_pile_animation.py  # genera output/video/pila_simulacion.mp4 desde VTK
 ├── paraview/                  # guia de visualizacion en ParaView
 ├── docs/                       # documentacion cientifica (methodology.md)
 └── output/
-    ├── vtk/    # series temporales VTU para ParaView (Fase 6+)
+    ├── vtk/    # series temporales VTU/VTK para ParaView (Fase 6+)
     ├── data/   # CSV de historial de simulacion y resultados finales
+    ├── video/  # video renderizado de la formacion de la pila
     └── logs/   # logs de ejecucion
+```
+
+## Dashboard interactivo (Streamlit) y video de la simulacion
+
+Ademas de ParaView (para inspeccion tecnica frame a frame), el proyecto
+incluye un dashboard liviano en Streamlit (`streamlit_app.py`) para
+explorar los resultados sin herramientas especializadas: video de la
+formacion de la pila, metricas de la corrida oficial (Fase 9), tabla
+comparativa de escalamiento de N (Fase 10), graficos de energia
+cinetica/velocidad por corrida, y un explorador de todos los CSV crudos
+en `output/data/`.
+
+El video (`output/video/pila_simulacion.mp4`) se genera con
+`analysis/render_pile_animation.py`, que parsea a mano los snapshots VTK
+legacy ASCII exportados por `simulation/vtk_export.py` (sin depender de
+la libreria `vtk` ni de ParaView) y los renderiza como una animacion 3D
+coloreada por velocidad de particula, usando matplotlib + ffmpeg.
+
+Para correr el dashboard, en tu terminal WSL2 (con tu python normal, NO
+el interprete embebido de YADE):
+
+```bash
+cd "/mnt/c/Users/Lenovo Legion/OneDrive - Universidad Central de Chile/Documentos/Pila_simulator"
+pip install streamlit pandas
+streamlit run streamlit_app.py
+```
+
+Si aun no existe el video, generalo primero (requiere numpy, matplotlib
+y el binario `ffmpeg` instalado en el sistema):
+
+```bash
+pip install numpy matplotlib
+python3 analysis/render_pile_animation.py
 ```
 
 ## Importante: modelo demostrativo vs. modelo calibrado
