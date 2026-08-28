@@ -207,6 +207,39 @@ Pila_simulator/
     └── logs/   # logs de ejecucion
 ```
 
+## Experimento: distancia de caida larga (etapa compuerta -> piso)
+
+A pedido explicito, se probo alejar mucho el recipiente del piso
+(`BUCKET_BASE_ELEVATION`), mas alla del valor oficial de 0.70m usado en
+Fase 9: primero 10m, luego 5m (`simulation/investigacion_caida_10m.py`,
+esferas puras para aislar el efecto sin el problema ya conocido de la
+columna interna de apilamiento de las piedras/clumps).
+
+- **A 10m** (~14 m/s de impacto teorico): la corrida llego casi al final
+  (133/147 esferas asentadas) pero aborto por superar el 10% de
+  anomalias "fuera de dominio" -- coherente con el problema de
+  penetracion de contacto ya documentado en Fase 4 (una particula muy
+  rapida se hunde mas de lo que el modelo de contacto tolera bien),
+  ahora mas frecuente por la velocidad de impacto mas alta.
+- **A 5m** (~9.9 m/s de impacto teorico): la corrida SI termino
+  completa (142/150 validas, 5.3% anomalas). Resultado: el material NO
+  forma una pila -- se dispersa en una capa casi de una sola particula
+  de espesor sobre una huella de 5.85m x 4.34m, con angulo de reposo
+  ~0.002 grados y numero de coordinacion Z=0.0 (CERO contactos
+  particula-particula). Confirmado con el usuario que este desparrame
+  es el resultado fisico esperado y buscado (simular una caida/punto de
+  descarga alto tipo pique, no una pila conica) -- no se considera un
+  error ni requiere mas ajuste.
+
+Video de esta corrida: `output/video/caida_5m_esferas.mp4` (tambien
+visible en el dashboard de Streamlit, pestana "Experimento: caida
+larga"). Generado con el mismo script de render, ahora parametrizable:
+
+```bash
+python3 analysis/render_pile_animation.py --vtk-dir output/vtk_caida10m \
+    --out output/video/caida_5m_esferas.mp4 --label "Caida de 5m, esferas puras"
+```
+
 ## Dashboard interactivo (Streamlit) y video de la simulacion
 
 Ademas de ParaView (para inspeccion tecnica frame a frame), el proyecto

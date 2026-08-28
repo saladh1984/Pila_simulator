@@ -11,6 +11,11 @@ __pycache__/
 output/vtk/*.vtu
 output/vtk/*.pvd
 output/vtk/*
+output/vtk_*/            # carpetas VTK de experimentos (ej. output/vtk_caida10m/,
+                          # ver simulation/investigacion_caida_10m.py) -- mismo criterio
+                          # que output/vtk/: son frames crudos, se regeneran corriendo
+                          # el script; lo que SI se sube es el video ya renderizado en
+                          # output/video/ y el CSV de resultados en output/data/.
 output/logs/*.log
 !output/vtk/.gitkeep
 !output/data/.gitkeep

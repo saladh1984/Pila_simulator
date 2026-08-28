@@ -33,6 +33,7 @@ import streamlit as st
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(PROJECT_ROOT, 'output', 'data')
 VIDEO_PATH = os.path.join(PROJECT_ROOT, 'output', 'video', 'pila_simulacion.mp4')
+DROP_VIDEO_PATH = os.path.join(PROJECT_ROOT, 'output', 'video', 'caida_5m_esferas.mp4')
 
 st.set_page_config(page_title="Pila_simulator -- Dashboard DEM", layout="wide")
 
@@ -68,10 +69,11 @@ def fnum(d, key, default=float('nan')):
         return default
 
 
-tab_video, tab_pile, tab_scaling, tab_history, tab_raw = st.tabs([
+tab_video, tab_pile, tab_scaling, tab_drop, tab_history, tab_raw = st.tabs([
     "Video de la simulacion",
     "Resultados de la pila (Fase 9)",
     "Escalamiento (Fase 10)",
+    "Experimento: caida larga",
     "Historial energia / velocidad",
     "Explorador CSV crudo",
 ])
@@ -92,6 +94,22 @@ with tab_video:
             "No se encontro output/video/pila_simulacion.mp4 todavia. "
             "Generalo corriendo, en esta misma carpeta:\n\n"
             "python3 analysis/render_pile_animation.py"
+        )
+
+    st.divider()
+    st.subheader("Experimento: caida de 5m (esferas puras) -- desparrame")
+    if os.path.exists(DROP_VIDEO_PATH):
+        st.video(DROP_VIDEO_PATH)
+        st.caption(
+            "Mismo pipeline pero con BUCKET_BASE_ELEVATION=5.0m y esferas puras en vez "
+            "de piedras: el material NO forma una pila, se dispersa (ver pestana "
+            "'Experimento: caida larga')."
+        )
+    else:
+        st.info(
+            "No se encontro output/video/caida_5m_esferas.mp4. Generalo con:\n\n"
+            "python3 analysis/render_pile_animation.py --vtk-dir output/vtk_caida10m "
+            "--out output/video/caida_5m_esferas.mp4 --label \"Caida de 5m, esferas puras\""
         )
 
 # ---------------------------------------------------------------------------
@@ -177,6 +195,53 @@ with tab_scaling:
         "razonable. Limite practico actual del proyecto: entre 500 y 1000 particulas, "
         "ver README.md (Fase 10)."
     )
+
+# ---------------------------------------------------------------------------
+with tab_drop:
+    st.subheader("Experimento: distancia de caida entre apertura de compuerta y piso")
+    st.caption(
+        "A pedido explicito, se probo alejar el piso del recipiente (BUCKET_BASE_ELEVATION) "
+        "mucho mas alla de los 0.70m de la corrida oficial: primero 10m, luego 5m. Se uso el "
+        "pipeline con ESFERAS PURAS (no piedras/clumps) para aislar el efecto de la caida, sin "
+        "el problema ya conocido de la columna interna de apilamiento de las piedras (ver pestana "
+        "Resultados de la pila)."
+    )
+
+    drop_metrics = load_metric_csv('investigacion_caida_10m_final_results.csv')
+    if drop_metrics is None:
+        st.warning(
+            "No se encontro output/data/investigacion_caida_10m_final_results.csv todavia. "
+            "Corre: yade -n -x simulation/investigacion_caida_10m.py"
+        )
+    else:
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Altura de caida (config)", f"{fnum(drop_metrics, 'bucket_base_elevation_m'):.1f} m")
+        c2.metric("Angulo de reposo", f"{fnum(drop_metrics, 'pile_angle_of_repose_deg'):.4f} grados")
+        c3.metric("N. de coordinacion Z", f"{fnum(drop_metrics, 'pile_mean_coordination_number'):.2f}")
+        c4.metric(
+            "Huella (ancho x largo)",
+            f"{fnum(drop_metrics, 'pile_width_x_m'):.2f} x {fnum(drop_metrics, 'pile_length_y_m'):.2f} m",
+        )
+
+        st.warning(
+            "Resultado esperado y confirmado: con esferas lisas cayendo desde varios metros de "
+            "altura, el material NO se amontona en una pila -- rebota y se dispersa en una capa "
+            "casi de una sola particula de espesor (angulo de reposo ~0 grados, numero de "
+            "coordinacion Z=0, es decir CERO contactos particula-particula). No es un error de "
+            "la simulacion: es el comportamiento fisico esperable de esferas duras y lisas "
+            "impactando a alta velocidad (a 5m, ~9.9 m/s de impacto teorico). Confirmado con el "
+            "usuario como el resultado buscado (simular una caida/dispersion tipo pique o punto "
+            "de descarga alto, no una pila conica)."
+        )
+
+        st.markdown("**Todas las metricas registradas en esta corrida:**")
+        df_drop = pd.DataFrame(list(drop_metrics.items()), columns=["metrica", "valor"])
+        st.dataframe(df_drop, use_container_width=True, hide_index=True)
+
+    drop_hist = load_history_csv('investigacion_caida_10m_history.csv')
+    if drop_hist is not None:
+        st.markdown("**Historial de esta corrida (energia cinetica vs. tiempo):**")
+        st.line_chart(drop_hist[['simulation_time', 'kinetic_energy']].set_index('simulation_time'))
 
 # ---------------------------------------------------------------------------
 with tab_history:

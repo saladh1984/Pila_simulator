@@ -1,17 +1,25 @@
 """
 analysis/render_pile_animation.py
 ====================================
-Genera un video (MP4) de la formacion de la pila a partir de los snapshots
-VTK legacy ASCII exportados por simulation/vtk_export.py durante la corrida
-oficial de Fase 9 (clumps, N=150) en output/vtk/pila-spheres-*.vtk.
+Genera un video (MP4) a partir de una serie de snapshots VTK legacy ASCII
+exportados por simulation/vtk_export.py (cualquier corrida que haya
+dejado VTK_EXPORT_ENABLED=True: la oficial de Fase 9 en output/vtk/, o
+un experimento como output/vtk_caida10m/).
 
 No depende de la libreria 'vtk' ni de ParaView: los archivos VTK legacy
 ASCII que exporta yade.export.VTKExporter son texto simple (POINTS +
 SCALARS), asi que se parsean a mano con un parser minimo. Dependencias:
 numpy, matplotlib (con ffmpeg del sistema disponible para el writer).
 
-Salida: output/video/pila_simulacion.mp4
+Uso (por defecto, corrida oficial de Fase 9):
+    python3 analysis/render_pile_animation.py
+
+Uso (otra corrida, ej. el experimento de caida de 5m):
+    python3 analysis/render_pile_animation.py \
+        --vtk-dir output/vtk_caida10m --out output/video/caida_5m.mp4 \
+        --label "caida de 5m, esferas puras, N=150"
 """
+import argparse
 import glob
 import os
 import re
@@ -23,9 +31,17 @@ from matplotlib.animation import FFMpegWriter
 import numpy as np
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VTK_DIR = os.path.join(PROJECT_ROOT, 'output', 'vtk')
-OUT_DIR = os.path.join(PROJECT_ROOT, 'output', 'video')
-OUT_PATH = os.path.join(OUT_DIR, 'pila_simulacion.mp4')
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--vtk-dir', default=os.path.join(PROJECT_ROOT, 'output', 'vtk'),
+                         help='Carpeta con los snapshots *.vtk (default: output/vtk)')
+    parser.add_argument('--out', default=os.path.join(PROJECT_ROOT, 'output', 'video', 'pila_simulacion.mp4'),
+                         help='Ruta del MP4 de salida (default: output/video/pila_simulacion.mp4)')
+    parser.add_argument('--label', default='N=150',
+                         help='Texto descriptivo para el titulo del video (default: "N=150")')
+    return parser.parse_args()
 
 
 def parse_vtk_legacy(path):
@@ -68,12 +84,17 @@ def parse_vtk_legacy(path):
 
 
 def main():
+    args = parse_args()
+    vtk_dir = args.vtk_dir
+    out_path = args.out
+    label = args.label
+
     files = sorted(
-        glob.glob(os.path.join(VTK_DIR, '*.vtk')),
+        glob.glob(os.path.join(vtk_dir, '*.vtk')),
         key=lambda p: int(re.search(r'(\d+)\.vtk$', p).group(1)),
     )
     if not files:
-        print(f"No se encontraron archivos .vtk en {VTK_DIR}. Nada que renderizar.")
+        print(f"No se encontraron archivos .vtk en {vtk_dir}. Nada que renderizar.")
         return
 
     print(f"Encontrados {len(files)} frames VTK. Parseando...")
@@ -91,7 +112,7 @@ def main():
     all_radius = np.concatenate([fr.get('radius', np.full(len(fr['points']), 0.01)) for fr in frames])
     r_mean = all_radius.mean()
 
-    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
 
     fig = plt.figure(figsize=(7, 6))
     ax = fig.add_subplot(111, projection='3d')
@@ -101,8 +122,8 @@ def main():
 
     writer = FFMpegWriter(fps=FPS, metadata=dict(artist='Pila_simulator (YADE DEM)'), bitrate=2400)
 
-    print(f"Renderizando video -> {OUT_PATH}")
-    with writer.saving(fig, OUT_PATH, dpi=130):
+    print(f"Renderizando video -> {out_path}")
+    with writer.saving(fig, out_path, dpi=130):
         total = len(frames) + HOLD_LAST_FRAMES
         for idx in range(total):
             fr = frames[min(idx, len(frames) - 1)]
@@ -126,7 +147,7 @@ def main():
             ax.view_init(elev=22, azim=-60)
             frame_label = min(idx, len(frames) - 1)
             ax.set_title(
-                f"Formacion de la pila (clumps, N=150) -- frame {frame_label + 1}/{len(frames)}\n"
+                f"{label} -- frame {frame_label + 1}/{len(frames)}\n"
                 f"color = velocidad (m/s), 0 a {vmax:.2f}"
             )
             writer.grab_frame()
@@ -134,8 +155,8 @@ def main():
                 print(f"  frame {idx + 1}/{total}")
 
     plt.close(fig)
-    size_kb = os.path.getsize(OUT_PATH) / 1024
-    print(f"Listo: {OUT_PATH} ({size_kb:.0f} KB)")
+    size_kb = os.path.getsize(out_path) / 1024
+    print(f"Listo: {out_path} ({size_kb:.0f} KB)")
 
 
 if __name__ == '__main__':
